@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bluepha 配方智能顾问</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'PingFang SC','Microsoft YaHei',sans-serif; background: #f0f4f8; min-height: 100vh; }
+::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+input, button { font-family: inherit; }
+
+.banner {
+  background: linear-gradient(135deg,#0d9488 0%,#0891b2 50%,#16a34a 100%);
+  padding: 20px 16px 18px; position: relative; overflow: hidden;
+}
+.banner::before { content:''; position:absolute; border-radius:50%; background:rgba(255,255,255,0.06); width:200px; height:200px; top:-40px; right:-40px; }
+.banner::after  { content:''; position:absolute; border-radius:50%; background:rgba(255,255,255,0.04); width:140px; height:140px; bottom:-50px; left:-20px; }
+
+.logo-row { display:flex; align-items:center; gap:12px; margin-bottom:14px; position:relative; }
+.logo-icon { width:44px; height:44px; border-radius:12px; background:rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+.logo-title { font-weight:800; font-size:18px; color:#fff; }
+.logo-sub { font-size:12px; color:rgba(255,255,255,0.75); margin-top:2px; }
+.free-tag { margin-left:auto; background:rgba(16,185,129,0.3); border:1px solid rgba(16,185,129,0.5); border-radius:20px; padding:5px 12px; color:#fff; font-size:11px; font-weight:600; flex-shrink:0; white-space:nowrap; }
+
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:14px; position:relative; }
+.stat-card { background:rgba(255,255,255,0.12); border-radius:12px; padding:10px 6px; text-align:center; }
+.stat-val { font-weight:800; font-size:20px; color:#fff; }
+.stat-label { font-size:10px; color:rgba(255,255,255,0.7); margin-top:2px; }
+.stat-icon { font-size:15px; margin-bottom:3px; }
+
+.search-row { display:flex; gap:8px; }
+.search-input { flex:1; padding:12px 16px; border-radius:12px; border:none; font-size:13px; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,0.15); }
+.search-input:focus { outline:none; }
+.btn-ai { padding:12px 20px; border-radius:12px; border:none; background:#0d9488; color:#fff; font-weight:700; font-size:13px; cursor:pointer; white-space:nowrap; transition:all 0.2s; }
+.btn-ai:hover:not(:disabled) { background:#0f766e; }
+.btn-ai:disabled { background:#94a3b8; cursor:not-allowed; }
+
+.quick-bar { padding:10px 12px; display:flex; gap:8px; overflow-x:auto; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
+.quick-bar::-webkit-scrollbar { height:3px; }
+.quick-btn { white-space:nowrap; padding:6px 14px; border-radius:20px; border:1px solid #e2e8f0; background:#f8fafc; color:#475569; font-size:12px; font-weight:600; cursor:pointer; flex-shrink:0; transition:all 0.2s; }
+.quick-btn:hover { border-color:#0d9488; color:#0d9488; }
+.quick-btn.active { border-color:#0d9488; background:#0d9488; color:#fff; }
+
+.content { padding:14px; max-width:960px; margin:0 auto; }
+
+.loading-box { text-align:center; padding:50px 20px; }
+.loading-icon { font-size:40px; margin-bottom:12px; display:inline-block; animation:spin 2s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.loading-text { color:#64748b; font-size:13px; margin-bottom:6px; }
+.loading-sub { font-size:11px; color:#94a3b8; margin-bottom:14px; }
+.progress-bar { height:4px; background:#e2e8f0; border-radius:2px; overflow:hidden; max-width:280px; margin:0 auto; }
+@keyframes progress { 0%{width:5%} 60%{width:80%} 100%{width:92%} }
+.progress-fill { height:100%; background:linear-gradient(90deg,#0d9488,#0891b2,#16a34a); border-radius:2px; animation:progress 8s ease forwards; }
+
+.error-box { background:#fef2f2; border:1px solid #fca5a5; border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+.error-title { color:#dc2626; font-weight:700; margin-bottom:4px; }
+.error-msg { color:#7f1d1d; font-size:12px; line-height:1.6; word-break:break-all; }
+.btn-retry { margin-top:10px; padding:6px 16px; border-radius:8px; border:none; background:#dc2626; color:#fff; font-size:12px; cursor:pointer; font-weight:600; }
+
+.card { background:#fff; border-radius:14px; padding:16px 18px; margin-bottom:12px; box-shadow:0 1px 8px rgba(0,0,0,0.07); border-left:4px solid #0d9488; }
+.card.blue   { border-left-color:#0891b2; }
+.card.purple { border-left-color:#7c3aed; }
+.card.amber  { border-left-color:#f59e0b; }
+
+.section-hd { display:flex; align-items:center; gap:8px; margin:4px 0 10px; }
+.section-hd .ico { font-size:17px; }
+.section-hd .ttl { font-weight:700; font-size:14px; }
+
+.scene-box { background:linear-gradient(135deg,#f0fdf4,#eff6ff); border-radius:14px; padding:14px 16px; margin-bottom:12px; border:1px solid #bbf7d0; }
+.scene-hd { font-weight:700; color:#166534; margin-bottom:6px; }
+.scene-txt { font-size:13px; color:#374151; line-height:1.8; }
+
+.formula-hd { display:flex; justify-content:space-between; align-items:flex-start; cursor:pointer; }
+.formula-name { font-weight:700; font-size:14px; color:#0d9488; margin-bottom:4px; }
+.formula-reason { font-size:12px; color:#64748b; line-height:1.5; }
+.formula-body { margin-top:12px; border-top:1px solid #f0fdf4; padding-top:12px; display:none; }
+.detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px; margin-bottom:8px; }
+.detail-item { background:#f8fafc; border-radius:8px; padding:6px 10px; }
+.detail-lbl { color:#94a3b8; }
+.detail-val { color:#334155; font-weight:600; }
+.specs-box { background:#f0fdf4; border-radius:8px; padding:6px 10px; font-size:11px; color:#166534; }
+
+.case-name { font-weight:700; font-size:13px; color:#0891b2; margin-bottom:4px; }
+.case-rel { font-size:12px; color:#475569; margin-bottom:6px; line-height:1.5; }
+.key-data { background:#eff6ff; border-radius:8px; padding:6px 10px; font-size:12px; color:#1e40af; font-weight:600; margin-bottom:6px; }
+
+.sugg-name { font-weight:700; font-size:13px; color:#7c3aed; margin-bottom:4px; }
+.sugg-base { font-size:12px; color:#64748b; margin-bottom:6px; }
+.sugg-reason { font-size:12px; color:#475569; margin-bottom:4px; line-height:1.5; }
+.effect-box { background:#faf5ff; border-radius:8px; padding:6px 10px; font-size:12px; color:#6d28d9; }
+
+.plan-hd { font-weight:700; color:#92400e; margin-bottom:6px; }
+.plan-txt { font-size:13px; color:#78350f; line-height:1.8; }
+
+.tag { display:inline-block; border-radius:20px; padding:2px 10px; font-size:11px; font-weight:600; margin-right:4px; margin-bottom:4px; }
+.tag-teal   { background:#0d948818; color:#0d9488; border:1px solid #0d948850; }
+.tag-blue   { background:#0891b218; color:#0891b2; border:1px solid #0891b250; }
+.tag-purple { background:#7c3aed18; color:#7c3aed; border:1px solid #7c3aed50; }
+.tag-green  { background:#16a34a18; color:#16a34a; border:1px solid #16a34a50; }
+
+.empty { text-align:center; padding:60px 20px; }
+.empty-icon { font-size:56px; margin-bottom:14px; }
+.empty-title { font-weight:700; font-size:16px; color:#64748b; margin-bottom:8px; }
+.empty-sub { font-size:13px; color:#94a3b8; line-height:2; }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <div class="logo-row">
+    <div class="logo-icon">🌿</div>
+    <div>
+      <div class="logo-title">Bluepha 配方智能顾问</div>
+      <div class="logo-sub">蓝晶农业 · 合成生物原料专家系统</div>
+    </div>
+    <div class="free-tag">🤖 Claude AI · 专业推荐</div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="search-row">
+    <input class="search-input" id="searchInput"
+      placeholder="输入场景，如：广西柑橘转色 酸性土壤"
+      onkeydown="if(event.key==='Enter')doSearch()" />
+    <button class="btn-ai" id="btnSearch" onclick="doSearch()">🔍 AI推荐</button>
+  </div>
+</div>
+
+<div class="quick-bar" id="quickBar"></div>
+<div class="content" id="content"></div>
+
+<script>
+const FORMULA_DB=[
+  {name:"智农糖有机水溶肥",type:"B端ODM",form:"液体",target:"新疆定制",materials:["多生菌脂","ECT"],specs:"有机质≥100g/L、PHA≥60g/L，ECT≥7g/L，N≥60g/L、P2O5≥50g/L、K2O≥30g/L",cert:"有机水溶肥料"},
+  {name:"中化双聚氨酸",type:"尿素增效",form:"粉剂",target:"中化",materials:["PGA","PASP"],specs:"PGA≥12.5%、PASP≥32.5%",cert:"尿素增效包"},
+  {name:"中化双聚氨酸配方",type:"尿素增效",form:"液体",target:"中化",materials:["PGA","PASP"],specs:"PGA≥8.9%、PASP≥13.8%",cert:"尿素增效包"},
+  {name:"锋优有机水溶肥料",type:"渠道产品",form:"液体",target:"蓝晶",materials:["PGA","T6P"],specs:"有机质≥100g/L，氨基酸≥100g/L，T6P≥18g/L，Mg≥30g/L，苯丙氨酸≥10g/L, 脯氨酸≥10g/L，聚谷氨酸≥20g/L",cert:"有机水溶肥料"},
+  {name:"多生元抗盐有机水溶肥料",type:"渠道产品",form:"",target:"蓝晶",materials:["ECT","多生菌脂"],specs:"有机质≥100g/L，多生菌酯≥50g/L,依克多因≥2g/L,聚谷氨酸≥20g/L",cert:"有机水溶肥料"},
+  {name:"浮光跃金有机水溶肥料",type:"渠道产品",form:"液体",target:"蓝晶",materials:["虾青素","PGA"],specs:"有机质≥100g/L，聚谷氨酸≥15g/L，虾青素≥0.3g/L,脯氨酸≥10g/L，依克多因≥2g/L，甜菜碱≥15g/L",cert:"有机水溶肥料"},
+  {name:"多生元菌有机水溶肥料",type:"渠道产品",form:"液体",target:"蓝晶",materials:["多生菌脂"],specs:"有机质≥100g/L，多生菌酯≥100g/L,菌剂≥10亿/mL",cert:"有机水溶肥料"},
+  {name:"隆源大量元素水溶肥",type:"水溶肥增效",form:"粉剂",target:"隆源",materials:["多生菌脂","PGA","γ-氨基丁酸"],specs:"20-20-20、30-10-10、15-10-35、10-40-15",cert:"水溶肥增效"},
+  {name:"晶聚能有机水溶肥料",type:"渠道产品",form:"液体",target:"蓝晶",materials:["PGA"],specs:"有机质≥50g/L，聚谷氨酸≥70g/L，依克多因≥2g/L，Mg≥20g/L,Zn≥10g/L,EDTA-Fe≥7g/L，B≥3g/L",cert:"有机水溶肥料"},
+  {name:"隆源复合肥",type:"复合肥增效",form:"粉剂",target:"隆源",materials:["多生菌脂","PGA","γ-氨基丁酸"],specs:"PGA≥12.5%、PHA≥8.8%、GABA≥8.5%、Zn≥8.4%",cert:"复合肥增效包"},
+  {name:"多生元微生物菌剂",type:"渠道定制",form:"粉剂",target:"西北定制",materials:["PGA"],specs:"有效活菌数（枯草、哈茨、淡紫）≥5亿/g、黄腐酸≥8%、粗蛋白、小肽≥40%，聚谷氨酸≥2000mg/kg",cert:"微生物菌剂"},
+  {name:"海南定制聚谷氨酸有机水溶肥料",type:"渠道定制",form:"液体",target:"海南定制",materials:["PGA"],specs:"有机质≥50g/L，聚谷氨酸≥60g/L，游离氨基酸≥30g/L，Zn+B≥10g/L",cert:"有机水溶肥料"},
+  {name:"辉隆液体肥",type:"B端研发",form:"液体",target:"辉隆",materials:["多生菌脂","PGA","γ-氨基丁酸"],specs:"HA≥30g/L、N≥100g/L、P2O5≥40g/L、K2O≥60g/L",cert:"含腐植酸水溶肥料"},
+  {name:"辉隆液体肥",type:"B端研发",form:"液体",target:"辉隆",materials:["多生菌脂","PGA","γ-氨基丁酸"],specs:"AA≥100g/L、Ca+Mg≥30g/L",cert:"含氨基酸水溶肥料"},
+  {name:"辉隆水溶肥增效",type:"水溶肥增效",form:"粉剂",target:"辉隆",materials:["多生菌脂","PGA","γ-氨基丁酸"],specs:"PHA、PGA、GABA",cert:"水溶肥增效"},
+  {name:"辉隆尿素增效",type:"尿素增效",form:"液体",target:"辉隆",materials:["PGA","γ-氨基丁酸"],specs:"PGA≥300mg/kg、GABA≥200mg/kg、Zn≥0.02%",cert:"尿素增效包"},
+  {name:"辉隆复合肥增效",type:"复合肥增效",form:"粉剂",target:"辉隆",materials:["PGA","多生菌脂"],specs:"PGA≥200mg/kg、PHA≥300mg/kg、B≥0.02%",cert:"复合肥增效包"},
+  {name:"辉隆复合肥增效",type:"复合肥增效",form:"粉剂",target:"辉隆",materials:["多生菌脂","PGA"],specs:"PGA≥300mg/kg、PHA≥200mg/kg、GABA≥200mg/kg",cert:"复合肥增效包"},
+  {name:"蓝生元有机水溶肥料",type:"渠道定制",form:"液体",target:"西北定制",materials:["PGA"],specs:"聚谷氨酸≥80g/L，氨基酸≥80g/L，有机质≥50g/L",cert:"有机水溶肥料"},
+  {name:"多生元氨基酸水溶肥料",type:"渠道定制",form:"液体",target:"西北定制",materials:["PGA"],specs:"聚谷氨酸≥120g/L，氨基酸≥120g/L，Fe+Mn+Zn+B+Cu≥20g/L",cert:"含氨基酸水溶肥料"},
+  {name:"聚谷氨酸有机水溶肥料",type:"渠道定制",form:"液体",target:"西南区域",materials:["PGA"],specs:"聚谷氨酸≥50g/L，有机质≥50g/L",cert:"有机水溶肥料"},
+  {name:"蓝晶红大量元素水溶肥料",type:"渠道产品",form:"液体",target:"蓝晶",materials:["虾青素"],specs:"P2O5≥100g/L,K2O≥300g/L，有机质≥50g/L,虾青素≥0.3g/L",cert:"大量元素水溶肥料"},
+  {name:"爱普达有机水溶肥",type:"B端ODM",form:"液体",target:"爱普达",materials:["多生菌脂","PGA"],specs:"有机质≥150g/L、PGA≥18g/L、N+P2O5+K2O≥60g/L",cert:"有机水溶肥料"},
+  {name:"施泰美复合肥增效",type:"复合肥增效",form:"粉剂",target:"施泰美",materials:["PGA"],specs:"PGA≥500mg/kg，Zn≥0.05%",cert:"复合肥增效包"},
+  {name:"东北丰复合肥增效",type:"复合肥增效",form:"粉剂",target:"东北丰",materials:["PGA","γ-氨基丁酸","多生菌脂"],specs:"PGA≥300mg/kg，PHA≥600mg/kg，GABA≥200mg/kg",cert:"复合肥增效包"},
+  {name:"东北丰复合肥增效",type:"复合肥增效",form:"粉剂",target:"东北丰",materials:["多生菌脂","PGA","γ-氨基丁酸"],specs:"PGA≥500mg/kg，PHA≥800mg/kg，GABA≥300mg/kg， Zn≥0.05%",cert:"复合肥增效包"},
+  {name:"东北丰复合肥增效",type:"复合肥增效",form:"粉剂",target:"东北丰",materials:["PGA","γ-氨基丁酸"],specs:"PGA≥300mg/kg，GABA≥200mg/kg， Zn≥0.05%",cert:"复合肥增效包"},
+  {name:"东北丰复合肥增效",type:"复合肥增效",form:"粉剂",target:"东北丰",materials:["多生菌脂","PGA","γ-氨基丁酸"],specs:"PGA≥500mg/kg，GABA≥300mg/kg，PHA≥300mg/kg， Zn≥0.04%",cert:"复合肥增效包"},
+  {name:"东北丰复合肥增效",type:"复合肥增效",form:"粉剂",target:"东北丰",materials:["多生菌脂","PGA","γ-氨基丁酸"],specs:"PGA≥800mg/kg，GABA≥400mg/kg，PHA≥350mg/kg， Zn≥0.04%",cert:"复合肥增效包"},
+  {name:"迈科盾微生物拌种剂",type:"渠道产品",form:"液体",target:"蓝晶",materials:["PGA","多生菌脂"],specs:"有效活菌数≥10.0亿/mL，聚谷氨酸≥70g/L，Zn+Fe≥10g/L，PHA≥30g/L",cert:"微生物菌剂"},
+  {name:"锋收有机水溶肥料",type:"渠道产品",form:"粉剂",target:"蓝晶",materials:["T6P"],specs:"有机质≥15%，氮磷钾≥20%，T6P≥6%，Mn+B+Mo+Mg≥1.5%（Mo 0.2%，Mg 0.75%,B 0.4%,Mn 0.25%)",cert:"有机水溶肥料"},
+  {name:"沃尔得复合肥增效方案",type:"复合肥增效",form:"粉剂",target:"沃尔得",materials:["PGA","γ-氨基丁酸"],specs:"PGA≥300mg/kg、GABA≥200mg/kg、Zn≥0.02%",cert:"复合肥增效包"},
+  {name:"世科姆腐植酸水溶肥",type:"B端研发",form:"液体",target:"世科姆",materials:["PGA"],specs:"腐植酸≥30g/L，N+P2O5+K2O≥200g/L（140-20-40），聚谷氨酸≥10g/L",cert:"含腐植酸水溶肥料"},
+  {name:"虾青素大量元素水溶肥料",type:"B端ODM",form:"液体",target:"雨霖",materials:["虾青素"],specs:"P2O5≥100g/L,K2O≥300g/L，有机质≥50g/L,虾青素≥0.225g/L，5-ALA≥2.25g/L",cert:"大量元素水溶肥料"},
+  {name:"开荤猪蛋白有机水溶肥料",type:"B端研发",form:"液体",target:"瀚星",materials:["多生菌脂"],specs:"有机质≥120g/L，PHA≥90g/L，N+P2O5+K2O≥120g/L（80-30-20)，Zn+B≥5g/L",cert:"有机水溶肥料"},
+  {name:"丰乐3个复合肥增效配饭",type:"B端ODM",form:"粉剂",target:"丰乐",materials:["多生菌脂","PGA"],specs:"PGA≥14.6%，Zn≥14.1%",cert:"无"},
+  {name:"根主张有机水溶肥",type:"渠道定制",form:"液体",target:"瀚星",materials:["多生菌脂","PGA"],specs:"有机质≥50g/L，聚谷氨酸≥40g/L",cert:"有机水溶肥料"},
+  {name:"复合肥增效包",type:"复合肥增效",form:"粉剂",target:"施特佳",materials:["PGA","多生菌脂","γ-氨基丁酸"],specs:"PHA≥7.2%，PGA≥10.3%，氨基丁酸≥7.1%、B≥7.1%",cert:"复合肥增效包"},
+  {name:"虾青素有机水溶肥",type:"B端研发",form:"液体",target:"二月红",materials:["虾青素","PGA"],specs:"有机质≥100g/L、K2O≥300g/L、PGA≥24g/L、虾青素≥0.15g/L",cert:"有机水溶肥料"},
+  {name:"猪蛋白+PHA",type:"B端研发",form:"液体",target:"瀚星",materials:["多生菌脂"],specs:"有机质≥50g/L，PHA≥60g/L，N≥50g/L",cert:"有机水溶肥料"},
+  {name:"含聚谷氨酸有机水溶肥",type:"B端研发",form:"液体",target:"瀚星",materials:["PGA"],specs:"有机质≥50g/L，聚谷氨酸≥50g/L",cert:"有机水溶肥料"},
+  {name:"聚酯肽+γ-氨基丁酸",type:"B端研发",form:"液体",target:"二月红",materials:["多生菌脂","PGA","γ-氨基丁酸"],specs:"PGA≥3.8%、PHA≥16%、氨基丁酸≥0.7%",cert:"无"},
+  {name:"聚谷氨酸+γ-氨基丁酸",type:"B端研发",form:"",target:"二月红",materials:["多生菌脂","γ-氨基丁酸"],specs:"PGA≥5.3%、氨基丁酸≥1.3%",cert:"无"},
+  {name:"多生君有机水溶肥",type:"B端ODM",form:"液体",target:"瀚星",materials:["多生菌脂","PGA"],specs:"有机质≥50g/L,PHA≥150g/L",cert:"有机水溶肥料"},
+  {name:"多荫有机水溶肥（小分子）",type:"B端ODM",form:"液体",target:"瀚星",materials:["多生菌脂","PGA"],specs:"依克多因≥25g/L，有机质≥50g/L，聚谷氨酸≥20g/L",cert:"有机水溶肥料"},
+  {name:"新疆白萝卜腐植酸水溶肥",type:"B端研发",form:"液体",target:"蓝晶",materials:["多生菌脂","PGA"],specs:"HA≥30g/L、PHA≥45g/L、PGA≥2g/L、N≥100g/L、P2O5≥20g/L、K2O≥80g/L、Mg≥10g/L",cert:"含腐植酸水溶肥料"},
+  {name:"聚谷氨酸复配虾青素",type:"原料复配",form:"液体",target:"二月红",materials:["虾青素","PGA"],specs:"聚谷氨酸≥25g/L，虾青素0.15g/L",cert:"无"},
+  {name:"猪蛋白复配多生菌脂",type:"原料复配",form:"液体",target:"侠客",materials:["多生菌脂"],specs:"2：8、4：6、5：5、6：4、8：2",cert:"无"},
+  {name:"花卉肥腐植酸水溶肥",type:"B端研发",form:"液体",target:"蓝晶",materials:["多生菌脂","ECT"],specs:"80-50-80，PHA≥60g/L、HA≥30g/L、Mg≥10g/L、Zn≥2g/L、Fe≥2g/L、",cert:"含腐植酸水溶肥料"},
+  {name:"蓝晶红有机水溶肥",type:"B端ODM",form:"液体",target:"瀚星",materials:["虾青素","PGA"],specs:"有机质≥50g/L,虾青素≥0.35g/L",cert:"有机水溶肥料"},
+  {name:"永生利有机水溶肥",type:"渠道定制",form:"液体",target:"余车",materials:["PGA","多生菌脂"],specs:"有机质≥100g/L",cert:"有机水溶肥料"},
+  {name:"永生利微生物菌剂",type:"渠道定制",form:"液体",target:"余车",materials:["PGA"],specs:"有效活菌数≥10.0亿/mL，聚谷氨酸≥35g/L",cert:"微生物菌剂"},
+  {name:"聚酯肽锌锰",type:"原料复配",form:"液体",target:"艾力农",materials:["PGA","多生菌脂"],specs:"PHA≥4.5%，PGA≥6%，Zn≥4%，Mn≥4%",cert:"复合肥料"},
+  {name:"含聚谷氨酸依克多因有机水溶肥",type:"B端研发",form:"液体",target:"恒祥丰",materials:["PGA","ECT"],specs:"有机质≥50g/L、PGA≥15g/L、N≥120g/L、P2O5≥40g/L、K2O≥30g/L、",cert:"有机水溶肥料"},
+  {name:"法落台微生物菌剂",type:"渠道定制",form:"液体",target:"余车",materials:["PGA"],specs:"有效活菌数≥10.0亿/mL，聚谷氨酸≥35g/L",cert:"微生物菌剂"},
+  {name:"岁丰优态液体大量元素水溶肥",type:"B端ODM",form:"液体",target:"瀚星",materials:["多生菌脂","PGA"],specs:"200-200-200+TE，Zn≥1g/L，B≥1g/L，聚谷氨酸≥10g/L，PHA≥20g/L",cert:"大量元素水溶肥料"},
+  {name:"爱雅唯微生物菌剂",type:"渠道定制",form:"液体",target:"东北区域",materials:["PGA","多生菌脂"],specs:"有效活菌数≥10.0亿/mL",cert:"微生物菌剂"},
+  {name:"复合肥增效包",type:"渠道产品",form:"粉剂",target:"蓝晶",materials:["PGA","多生菌脂"],specs:"PGA、PHA、锌、硼、DA-7",cert:"复合肥料"},
+  {name:"聚谷氨酸锌",type:"原料复配",form:"液体",target:"心连心",materials:["PGA"],specs:"PGA≥7%，Zn≥4%",cert:"复合肥料"},
+  {name:"聚谷氨酸复配佳木斯发酵液",type:"原料复配",form:"液体",target:"小伟",materials:["PGA"],specs:"2：8、5：5、8：2、9:1",cert:"无"},
+  {name:"科沃滴微生物菌剂",type:"B端ODM",form:"液体",target:"瀚星",materials:["PGA"],specs:"聚谷氨酸≥50g/L，有效活菌数≥2.0亿/mL",cert:"微生物菌剂"},
+  {name:"含聚谷氨酸微生物菌剂",type:"B端研发",form:"液体",target:"农方便",materials:["PGA"],specs:"PGA≥4%，壳寡糖≥0.1%，有效活菌≥2亿/mL",cert:"微生物菌剂"},
+  {name:"高磷型含腐植酸水溶肥",type:"B端研发",form:"液体",target:"瀚星",materials:["PGA","多生菌脂"],specs:"HA≥30g/L、氮磷钾100-220-100",cert:"含腐植酸水溶肥料"},
+  {name:"利可来聚谷氨酸钙镁",type:"B端ODM",form:"液体",target:"瀚星",materials:["PGA"],specs:"Ca+Mg≥100g/L，聚谷氨酸含量≥10g/L",cert:"中量元素水溶肥料"},
+  {name:"大分子聚谷氨酸钙镁（加水）",type:"B端ODM",form:"液体",target:"瀚星",materials:["PGA"],specs:"Ca≥100g/L,Mg≥30g/L",cert:"中量元素水溶肥料"},
+  {name:"含虾青素大量元素水溶肥",type:"B端研发",form:"液体",target:"广西芮老师",materials:["虾青素"],specs:"P2O5≥200g/L、K2O≥400g/L、虾青素≥0.1g/L",cert:"大量元素水溶肥料"},
+  {name:"多生君团",type:"渠道定制",form:"粉剂",target:"西南区域",materials:["PGA","ECT"],specs:"有效活菌数≥100亿/g，聚谷氨酸≥12%，依克多因≥0.2%",cert:"微生物菌剂"},
+  {name:"彤露聚谷氨酸钙镁",type:"B端ODM",form:"液体",target:"瀚星",materials:["PGA"],specs:"Ca+Mg≥100g/L，聚谷氨酸含量≥25g/L",cert:"中量元素水溶肥料"},
+  {name:"蓝晶元有机水溶肥",type:"渠道定制",form:"液体",target:"西南区域",materials:["多生菌脂","PGA"],specs:"有机质≥100g/L",cert:"有机水溶肥料"},
+  {name:"含聚谷氨酸大量元素水溶肥",type:"B端研发",form:"液体",target:"霸尔",materials:["PGA"],specs:"170-170-170+PGA（10g/L）+B(1g/L)+Zn(1g/L)",cert:"大量元素水溶肥料"},
+  {name:"新疆根际蓝有机水溶肥",type:"B端ODM",form:"液体",target:"瀚星",materials:["PGA"],specs:"有机质≥50g/L，聚谷氨酸≥65g/L，MgO≥20g/L",cert:"有机水溶肥料"},
+  {name:"新疆保水剂",type:"B端ODM",form:"液体",target:"瀚星",materials:["PGA","ECT"],specs:"保水剂A+保水剂B",cert:"有机水溶肥料"},
+  {name:"晶杰地灵",type:"渠道定制",form:"粉剂",target:"西南区域",materials:["_"],specs:"有效活菌数≥5.0亿/g",cert:"微生物菌剂"},
+  {name:"含虾青素高钾大量元素水溶肥",type:"B端研发",form:"液体",target:"博润",materials:["虾青素"],specs:"0-100-400+0.9g/L（虾青素）",cert:"大量元素水溶肥料"},
+  {name:"含虾青素高钾大量元素水溶肥",type:"B端研发",form:"液体",target:"博润",materials:["虾青素"],specs:"0-100-300+0.3g/L（虾青素）",cert:"大量元素水溶肥料"},
+  {name:"多荫有机水溶肥",type:"B端ODM",form:"液体",target:"瀚星",materials:["PGA","ECT"],specs:"依克多因≥25g/L，有机质≥50g/L，聚谷氨酸≥20g/L",cert:"有机水溶肥料"},
+  {name:"多生元有机水溶肥",type:"渠道产品",form:"液体",target:"蓝晶",materials:["多生菌脂","PGA"],specs:"有机质≥100g/L、 P2O5≥50g/L；K2O≥30g/L",cert:"有机水溶肥料"},
+  {name:"蓝晶源平衡型液体大量元素水溶肥",type:"渠道产品",form:"液体",target:"蓝晶",materials:["多生菌脂","PGA"],specs:"170-170-170+PGA10g/L+PHA 30g/L",cert:"大量元素水溶肥料"},
+  {name:"蓝晶源高钾型液体大量元素水溶肥",type:"渠道产品",form:"液体",target:"蓝晶",materials:["PGA","多生菌脂"],specs:"110-70-350+PGA10g/L+PHA 30g/L",cert:"大量元素水溶肥料"},
+  {name:"广助聚谷氨酸原粉",type:"B端ODM",form:"粉剂",target:"瀚星",materials:["PGA","ECT"],specs:"聚谷氨酸≥22%、有效活菌数≥2亿/g",cert:"微生物菌剂"},
+  {name:"晶华天宝微生物菌剂",type:"渠道产品",form:"粉剂",target:"蓝晶",materials:["PGA","ECT"],specs:"聚谷氨酸(γ-PGA)>20%；依克多因(Ectoin)>0.2%；有效活菌数>100.0亿/g；",cert:"微生物菌剂"},
+  {name:"含聚谷氨酸依克多因菌剂",type:"B端ODM",form:"液体",target:"瀚星",materials:["PGA","ECT"],specs:"枯草芽孢≥10亿/ml、PGA≥14g/L、N≥60g/L、P2O5≥50g/L、K2O≥30g/L、",cert:"微生物菌剂"},
+  {name:"澳萃维",type:"B端ODM",form:"粉剂",target:"瀚星",materials:["PGA","ECT"],specs:"聚谷氨酸≥20%、有效活菌数≥100亿/g",cert:"微生物菌剂"},
+  {name:"花果丰",type:"渠道产品",form:"液体",target:"蓝晶",materials:["PGA"],specs:"聚谷氨酸钙镁：Ca+Mg≥100g/L，聚谷氨酸含量≥25g/L",cert:"中量元素水溶肥料"},
+  {name:"含聚谷氨酸腐植酸水溶肥",type:"B端研发",form:"液体",target:"宏特",materials:["PGA"],specs:"HA≥60g/L、N≥300g/L、P2O5≥40g/L",cert:"含腐植酸水溶肥料"},
+  {name:"含聚谷氨酸腐植酸水溶肥",type:"B端ODM",form:"液体",target:"安道麦",materials:["PGA","多生菌脂"],specs:"HA≥30g/L、N≥60g/L、P2O5≥120g/L、K2O≥20g/L",cert:"含腐植酸水溶肥料"},
+  {name:"含聚谷氨酸氨基酸水溶肥",type:"B端ODM",form:"液体",target:"安道麦",materials:["多生菌脂","PGA"],specs:"AA≥100g/L、Zn≥10g/L、Fe≥8g/L、B≥3g/L、",cert:"含氨基酸水溶肥料"},
+  {name:"根际蓝氨基酸水溶肥",type:"渠道产品",form:"液体",target:"蓝晶",materials:["PGA","多生菌脂"],specs:"游离氨基酸≥100g/L，B+Zn+Fe+Mn+Cu≥20g/L",cert:"含氨基酸水溶肥料"},
+  {name:"博润增效剂B",type:"B端ODM",form:"液体",target:"博润",materials:["多生菌脂"],specs:"多生菌脂（300g/L）：褐藻寡糖=35:15",cert:"有机水溶肥料"},
+  {name:"博润增效剂A",type:"B端ODM",form:"液体",target:"博润",materials:["多生菌脂","PGA"],specs:"多生菌脂（300g/L）：聚谷氨酸粉剂（25%）=35:2",cert:"有机水溶肥料"}
+];
+const BIOTEST_DB=[
+  {crops:["生菜","黄瓜"],period:["苗期"],region:"上海研发中心",products:["增效包"],conclusion:"三款增效包中，综合效果以增效包Ⅰ型(添加量10.1kg/吨复合肥)效果最佳。与竞品对比，存在明显的作物特异性，叶菜方面 增效剂Ⅰ型较四款竞品都具有明显的竞争力，而果菜方面，增效包Ⅰ型的竞争力仅次于心连心正养元，该增效包在叶菜类作物的促生效果优于果菜类作物。",testType:"室内盆栽"},
+  {crops:["生菜"],period:["苗期"],region:"上海研发中心",products:["多生元","PHA"],conclusion:"B1产品为同类产品中，综合效果最佳，较适用于生菜等短期叶菜类，可缩短周期并提高单产；相比较而言多生元较适合于提高地上部物质量的蔬菜作物种植",testType:"室内盆栽"},
+  {crops:["小麦"],period:["苗期"],region:"上海研发中心",products:["蓝多丰","蓝谷丰","PHA"],conclusion:"蓝谷丰在产品与种子体积比为1：1的条件下，可以进行拌种或者穴施；而蓝多丰由于微生物菌剂含量更为丰富，且富含多种营养物质，直接进行拌种，会使种子处于高营养条件下，反而不易于种子萌发，因此不建议蓝多丰与种子进行拌种或者穴施",testType:"室内水培"},
+  {crops:["小麦","水稻"],period:["苗期"],region:"上海研发中心",products:["爱雅唯","聚谷氨酸"],conclusion:"爱雅唯500倍稀释液可显著促进小麦株高发育（p<0.05），建议作为小麦促生应用参考浓度； 水稻对测试浓度响应不显著，300倍稀释液梯度可作为较适宜用量。 为保证产品效果，后续试验建议使用300倍液。",testType:"室内盆栽"},
+  {crops:["生菜"],period:["苗期"],region:"上海研发中心",products:["爱雅唯","晶健成","EM1","PGA"],conclusion:"爱雅唯、EM-1、晶健成三款新产品均具有良好的促生效果，且优于对标竞品谷乐丰梦想；其中爱雅唯适宜梯度300倍液，EM-1适宜梯度300倍液，晶健成在前期两种稀释梯度相当，后期则以500倍液效果较优。",testType:"室内盆栽"},
+  {crops:["辣椒","草莓"],period:["苗期"],region:"上海研发中心",products:["晶健成","爱雅唯","聚谷氨酸"],conclusion:"爱雅唯产品更有利促进植物植株体的生长发育，而晶健成更有利于促进植物的叶绿素含量的生成，增强植株光合效能，建议在叶菜类作物上进行试验效果验证；但需注意爱雅唯在辣椒上的诱虫现象需重点关注。",testType:"室内盆栽"},
+  {crops:["黄瓜"],period:["苗期"],region:"上海研发中心",products:["晶健成","爱雅唯","聚谷氨酸","EM-1"],conclusion:"晶健成（T3）与EM-1（T2）处理显著促进黄瓜幼苗茎秆增粗、根系发育及生物量积累，其中晶健成在地下部指标上表现最优，促进地下部发育，EM-1则在地上部干物质积累更具优势，促进地上部植株生长发育。竞品中仅某梦想（T5）表现出与试验产品相当的促生效果。爱雅唯（T1）仅在地下部分略优于竞品某梦想（T5）。",testType:"室内盆栽"},
+  {crops:["黄瓜"],period:["苗期"],region:"上海研发中心",products:["蓝多丰","蓝谷丰","聚谷氨酸","茨生元"],conclusion:"蓝多丰(茨生元)： 更有利于促进叶片发育和植株生物量（尤其是地上部和地下部干物质）的累积，是提升整体生长量的优选。蓝谷丰： 在促进植株增高和增强茎秆粗壮度方面效果更优，有助于提高植株的抗倒伏能力和养分运输效率。竞品（慕健达）： 在提高叶片叶绿素含量方面有优势，但对其根系发育可能存在一定抑制作用（地下干重显著下降）。本试验结果支持蓝多丰(茨生元)和蓝谷丰在促进黄瓜生长方面的有效性。若目标为快速增加生物量和叶面积，推荐蓝多丰(茨生元)；若目标为培育健壮植株和支撑结构，推荐蓝谷丰。",testType:"室内盆栽"},
+  {crops:["黄瓜"],period:["苗期"],region:"上海研发中心",products:["EM-1"],conclusion:"EM-1 200×稀释液可显著缓解盐胁迫对黄瓜生长的抑制效应，株高、生物量等关键指标恢复至正常栽培水平的82%-89%；推荐田间应用浓度：200倍稀释液（5 mL·L⁻¹），间隔7-10天施用；竞品对比优势：EM-1 200×处理的地上生物量较菲伯格盐最佳处理（800×）高14.76%（P<0.05）。",testType:"室内盆栽"},
+  {crops:["黄瓜"],period:["苗期"],region:"上海研发中心",products:["爱雅唯","聚谷氨酸"],conclusion:"抗旱性综合表现： 爱雅唯在干旱胁迫下显著提升植株抗旱能力： 延缓萎蔫时间23%以上，优于竞品及胁迫对照；与对照相比，茎粗增加29.5%，增强机械支撑力；地下鲜重提升179.2%，促进根系发育，提升水分吸收能力；叶片保水能力（RWC）提高63.2%，减少干旱失水；细胞膜损伤（REC）降低29.8%。 与竞品对比： 爱雅唯在茎粗、生物量积累（地上/地下鲜重）及保水能力上均优于竞品，茎粗提高17.0%，地上鲜重提高15.9%； 爱雅唯可提高作物抗逆性，主要体现在RWC（叶片保水性）提高18.3%，REC（细胞膜损伤）降低24.6%。 应用建议： 推荐施用在干旱",testType:"室内盆栽"},
+  {crops:["黄瓜"],period:["苗期"],region:"上海研发中心",products:["根际蓝","EM-2"],conclusion:"根际蓝的促生效果优于EM2，EM2的梯度组中以200倍稀释液效果最佳。",testType:"室内盆栽"},
+  {crops:["小麦","黄瓜"],period:["萌发期"],region:"上海研发中心",products:["晶华天宝","晶杰地灵","EM2","PGA"],conclusion:"晶杰地灵200倍液在促进植株根系发育及植株生物量的积累方面，总体表现最优。 EM2产品的在黄瓜苗期的推荐浓度梯度为300倍液，在促进黄瓜苗期的生长发育方面表现优于200倍液。",testType:"室内盆栽"},
+  {crops:["小麦"],period:["苗期"],region:"上海研发中心",products:["蓝谷丰","蓝多丰","茨生元","聚谷氨酸"],conclusion:"蓝多丰（茨生元）营养丰富，高浓度拌种反而不利萌发。 蓝谷丰拌种安全性好，不影响发芽率。 建议：蓝多丰不建议拌种或穴施；蓝谷丰可安全用于拌种。",testType:"拌种"},
+  {crops:["大蒜","小麦"],period:["苗期"],region:"上海研发中心",products:["晶杰地灵","生化黄腐酸"],conclusion:"在效果展示方面，大蒜因其发根慢且大小不一等因素不适宜进行水培展示用，建议采用小麦，可快速出苗，且效果显著，一般条件下，6-8天为最佳展示窗口期，具体操作手法见（七、试验操作流程）。在进行水培展示时，产品浓度梯度影响较大，需先对各产品进行初期的浓度梯度摸索，以展示出最佳效果",testType:"室内水培"},
+  {crops:["玉米"],period:["苗期"],region:"上海研发中心",products:["多生元","PHA","爱雅唯","聚谷氨酸","晶华天宝","T6P","海藻糖-6-磷酸","晶健成","晶杰地灵","生化黄腐酸"],conclusion:"综合灌根和叶喷试验结果，推荐多生元作为青储玉米提高品质和产量的首选产品。",testType:"室内盆栽"},
+  {crops:["生菜"],period:["苗期"],region:"上海研发中心",products:["T6P"],conclusion:"  T6P灌根可显著促进生菜生长，最佳用量为5g/亩，该用量下生菜产量（鲜重↑32.4%）与品质（叶绿素↑8.8%）可同步提升，超过8g/亩的用量未体现剂量正效应，建议B端产品添加量≤1.67%。",testType:"室内盆栽"},
+  {crops:["油麦菜"],period:["苗期"],region:"云南陆良",products:["PGA"],conclusion:"50g/L聚谷氨酸原液5公斤/亩用量即可显著促进油麦菜生长。",testType:"设施农业"},
+  {crops:["西瓜"],period:["苗期"],region:"海南陵水",products:["晶健成"],conclusion:"晶健成在西瓜上作底肥施用，可显著增产",testType:""},
+  {crops:["哈密瓜"],period:["苗期"],region:"海南东方",products:["多生元","PHA"],conclusion:"多生元在甜瓜苗期300倍灌根能明显促根壮苗",testType:"设施农业"},
+  {crops:["白皮甜瓜"],period:["膨果期"],region:"海南东方",products:["锋收"],conclusion:"锋收在甜瓜（玉菇）上叶面喷施，能显著增产、增糖",testType:"设施农业"},
+  {crops:["棉花"],period:["花铃期"],region:"新疆-石河子",products:["PGA"],conclusion:"生长过程全程省水25方，",testType:"大田"},
+  {crops:["棉花"],period:["花铃期"],region:"新疆-石河子",products:["PGA"],conclusion:"生长过程全程省水20方，",testType:"大田"},
+  {crops:["马铃薯"],period:["块茎膨大期"],region:"新疆-石河子",products:["多生君"],conclusion:"处理组个体大小均匀，平均土豆大小都比较大，产量也有所提升",testType:"大田"},
+  {crops:["打瓜"],period:["坐瓜期","膨大期"],region:"新疆-石河子",products:["甘粼"],conclusion:"成品瓜数量比对照多，",testType:"大田"},
+  {crops:["马铃薯","葡萄"],period:["发棵期"],region:"",products:["PHA","多生元"],conclusion:"蓝晶产品促进马铃薯块茎中的蔗糖、还原糖的合成，块茎中淀粉合成和积累量增高，改善了块茎相关品质",testType:"大田"},
+  {crops:["草莓"],period:["果期"],region:"上海研发中心",products:["PHA","多生元"],conclusion:"蓝晶产品对精品水果草莓在生长、品质都有显著提升效果",testType:"大田"},
+  {crops:["牧草"],period:["萌发期"],region:"上海研发中心",products:["PHA","ECT","PGA"],conclusion:"PHA发酵液三种配方均对中度盐碱地牧草生长有明显促萌发生长作用",testType:"室内盆栽"},
+  {crops:["小麦"],period:["苗期"],region:"上海研发中心",products:["PHA","矿源黄腐酸钾"],conclusion:"矿源+PHA（1:1）0.05%配方表现效果最佳，PHA 0.05%与矿源（矿源黄腐酸钾）0.05%次之",testType:"室内水培"},
+  {crops:["辣椒","黄瓜"],period:["苗期"],region:"上海研发中心",products:["B端定制产品","PHA","PGA"],conclusion:"玲玲发#2综合表型较好",testType:"室内盆栽"},
+  {crops:["黄瓜"],period:["苗期"],region:"上海研发中心",products:["PHA","ECT","PGA"],conclusion:"作用效果PHA＞ECT＞PGA",testType:"室内盆栽"},
+  {crops:["空心菜","番茄"],period:["苗期"],region:"上海研发中心",products:["PHA"],conclusion:"海藻精与氨基酸与多生菌脂的的复配可以促进番茄转色；海藻精+氨基酸+多生菌酯1:1:2坐果串数最多；",testType:"室内盆栽"},
+  {crops:["生菜"],period:["苗期"],region:"上海研发中心",products:["褐藻寡糖"],conclusion:"博润≥汉和＞＞中科",testType:"室内盆栽"},
+  {crops:["生菜"],period:["全生育期"],region:"上海研发中心",products:["GABA"],conclusion:"最佳60~80g/亩",testType:"室内盆栽"},
+  {crops:["水稻"],period:["分蘖期","孕穗期"],region:"山东东营",products:["PHA"],conclusion:"试验效果显著",testType:"大田"},
+  {crops:["甜菜"],period:["成熟期"],region:"内蒙赤峰",products:["T6P","海藻糖-6-磷酸","晶华天宝"],conclusion:"14克海藻糖6磷酸可全方位提高甜菜品质产量",testType:"大田"},
+  {crops:["大蒜"],period:["苗期"],region:"山东菏泽",products:["蓝生素","PHA"],conclusion:"适合大蒜前期生长",testType:"大田"},
+  {crops:["食用菌"],period:["出菇期"],region:"云南文山",products:["PHA","T6P","海藻糖-6-磷酸"],conclusion:"T6P或可促进茶树菇出菇，缩短采收周期，具体仍需进一步验证",testType:"设施农业"},
+  {crops:["辣椒"],period:["生长期"],region:"海南澄迈",products:["多生元","PHA"],conclusion:"可改善土壤盐渍化，且辣椒长势更好，果实更大，成色、果形等更好，果长增幅17.55%；单果重增幅22.09%。",testType:"大田"},
+  {crops:["番茄"],period:["盛果期"],region:"四川攀枝花",products:["根际蓝","多生元","PHA"],conclusion:"多生元可有效促进番茄果实膨大及转色。",testType:"设施农业"},
+  {crops:["槟榔"],period:["苗期"],region:"海南东方",products:["多生元","PHA"],conclusion:"多生元可促进槟榔生根",testType:"大田"},
+  {crops:["哈密瓜"],period:["生长期"],region:"海南乐东",products:["多生元","植养源","PHA"],conclusion:"植株长势更好、果实更大、裂瓜率减少",testType:"设施农业"},
+  {crops:["紫罗兰"],period:["苗期"],region:"云南宜良",products:["根际蓝","PHA"],conclusion:"施用根际蓝后紫罗兰长势较好，开花更早，更整齐，株高方面增幅5.89%；花茎粗增幅14.48%；叶长增幅15.23%。",testType:"设施农业"},
+  {crops:["菊花","洋桔梗"],period:["苗期","花期"],region:"云南宜良",products:["多生元","PHA"],conclusion:"多生元可有效促进菊花、洋桔梗二茬花生长，株高、茎粗等都有增幅。",testType:"设施农业"},
+  {crops:["哈密瓜"],period:["生长期"],region:"海南乐东",products:["根际蓝","PHA"],conclusion:"施用根际蓝后，长势较好，并且叶片更大，覆盖率更高",testType:"设施农业"},
+  {crops:["葡萄"],period:["新梢生长期"],region:"四川西昌",products:["根际蓝","植养源","PHA"],conclusion:"植株长势更好，叶片浓绿厚实，新稍、花序更整齐",testType:"设施农业"},
+  {crops:["辣椒"],period:["苗期"],region:"云南文山",products:["T6P"],conclusion:"15%T6P按4g/亩进行叶面喷施，可促进辣椒幼苗生长，茎粗、叶片大小促进显著。",testType:"大田"},
+  {crops:["辣椒"],period:["苗期"],region:"云南文山",products:["蓝晶元","多生君团","晶华天宝"],conclusion:"蓝晶元、晶华天宝、多生君团均可有效促进幼苗期辣椒生长，晶华天宝、多生君团保水性不如谷乐丰",testType:"大田"},
+  {crops:["八角"],period:["苗期","生长期"],region:"云南文山",products:["PHA","PGA","聚谷氨酸"],conclusion:"PHA、PGA配合水溶肥施用增效明显",testType:"大田"},
+  {crops:["辣椒"],period:["花期"],region:"云南文山",products:["T6P"],conclusion:"T6P在辣椒花期进行叶喷对于辣椒开花数量、挂果数量以及新稍数量等有一定增幅，其中6%T6P按15g/亩进行叶面喷施效果最好，两次喷施后挂果数量显著增高。",testType:"大田"},
+  {crops:["黄瓜"],period:["生长期"],region:"江苏淮安",products:["PHA","多生菌脂"],conclusion:"PHA产量提升31.7%，PHA加肥料减量20%产量提升3.2%，实现减肥不减产",testType:"大田"},
+  {crops:["辣椒"],period:["结果期"],region:"江苏淮安",products:["PHA"],conclusion:"PHA+常规肥：产量提升23.2%；长势健壮； PHA+常规肥减量20%：产量提升11.5%；",testType:"大田"},
+  {crops:["西瓜"],period:["膨大期"],region:"江苏东台",products:["T6P","海藻糖-6-磷酸"],conclusion:"T6P提升糖度0.8度，VC含量提升18.3%",testType:"大田"},
+  {crops:["生菜"],period:["苗期"],region:"上海研发中心",products:["PHA"],conclusion:"4‰添加量比较合适",testType:"室内盆栽"},
+  {crops:["生菜"],period:["苗期"],region:"上海研发中心",products:["根际蓝","PHA"],conclusion:"根际蓝升级配方3和配方8",testType:"室内盆栽"},
+  {crops:["生菜"],period:["苗期"],region:"上海研发中心",products:["晶华天宝","PGA"],conclusion:"晶华天宝叶喷，灌根效果均优于竞品。",testType:"室内盆栽"},
+  {crops:["黄瓜"],period:["苗期"],region:"上海研发中心",products:["多生元","PHA"],conclusion:"多生元抗盐效果强，盐胁迫环境下，根部促生效果明显",testType:"室内盆栽"},
+  {crops:["生菜"],period:["生长期"],region:"上海研发中心",products:["多荫","ECT"],conclusion:"大分子配方比较好",testType:"室内盆栽"},
+  {crops:["番茄"],period:["转色期"],region:"上海浦东",products:["虾青素复配产品"],conclusion:"配方3转色效果比较好，第8天观察时转色速度最快",testType:"设施农业"},
+  {crops:["生菜","小麦"],period:["苗期"],region:"上海研发中心",products:["多生君团","蓝晶元"],conclusion:"多生君团促根效果比较好，生菜鲜重增长率高",testType:"室内盆栽"},
+  {crops:["生菜","小麦"],period:["苗期"],region:"上海研发中心",products:["根际蓝","PHA"],conclusion:"根际蓝升级配方1在此次生菜盆栽试验验证中表现良好",testType:"室内盆栽"},
+  {crops:["生菜"],period:["苗期"],region:"上海研发中心",products:["多生元","爱雅唯","永生利"],conclusion:"1、考虑经济效益，建议多生元稀释150倍以上施用。 2、考虑经济效益，建议爱雅唯稀释300倍施用 3、考虑经济效益，建议永生利稀释100-150倍施用",testType:"室内盆栽"},
+  {crops:["小麦","玉米"],period:["萌发期"],region:"上海研发中心",products:["晶华天宝","PGA"],conclusion:"1、晶华天宝拌种小麦，建议25g/亩/(10kg种子，种水比100：3)2、晶华天宝拌种玉米，建议10g/亩/(2kg种子，种水比100：3)",testType:"室内盆栽"},
+  {crops:["黄瓜"],period:["苗期"],region:"沈阳新民",products:["根际蓝","多生元","蓝多丰","PHA"],conclusion:"实验组挂果数、株高、茎粗明显由于竞品组和对照组",testType:"设施农业"}
+];
+
+const QUICK = [
+  { label:"广西柑橘·转色·酸性土壤",  icon:"🍊" },
+  { label:"新疆棉花·花铃期·干旱保水", icon:"🌾" },
+  { label:"云南辣椒·苗期·促根壮苗",  icon:"🌶️" },
+  { label:"海南甜瓜·膨果·设施农业",  icon:"🍈" },
+  { label:"江苏黄瓜·生长期·减肥增产", icon:"🥒" },
+  { label:"山东生菜·全周期·品质提升", icon:"🥬" },
+];
+
+function buildPrompt(scenario) {
+  const fmtF = FORMULA_DB.map((f,i) =>
+    (i+1)+'.'+f.name+'['+f.form+','+f.cert+'] 原料:'+f.materials.join('+')+' 指标:'+f.specs.slice(0,80)
+  ).join('; ');
+  const fmtB = BIOTEST_DB.map((b,i) =>
+    (i+1)+'.'+b.crops.join('/')+'@'+b.region+'('+b.testType+') 产品:'+b.products.join('+')+" 结论:"+b.conclusion.slice(0,100)
+  ).join('; ');
+
+  return '你是蓝晶农业(Bluepha)配方专家，根据用户场景从数据库中匹配并推荐配方和试验案例。\n\n' +
+    '用户场景：【' + scenario + '】\n\n' +
+    '配方数据库（' + FORMULA_DB.length + '条）：' + fmtF + '\n\n' +
+    '生测数据库（' + BIOTEST_DB.length + '条）：' + fmtB + '\n\n' +
+    '只输出JSON，不要有任何其他文字：\n' +
+    '{"scene_analysis":"2-3句专业场景分析",' +
+    '"key_ingredients":["核心原料1","核心原料2"],' +
+    '"formulas":[{"name":"配方名(必须来自配方数据库)","match_reason":"匹配原因","dose":"推荐用量","timing":"最佳使用时期","usage_method":"施用方式","specs":"关键技术指标","cert":"证件类型","form":"剂型","soil_tip":"土壤注意"}],' +
+    '"cases":[{"crops":["作物"],"region":"地区","products":["产品"],"key_data":"含具体数字的关键数据","relevance":"与场景关联说明"}],' +
+    '"formula_suggestions":[{"title":"建议配方名","base":"基于哪款配方","add_ingredients":["新增原料"],"reason":"调整依据","expected_effect":"预期效果"}],' +
+    '"application_plan":"完整施用方案",' +
+    '"cautions":"注意事项"}';
+}
+
+let _requesting = false;
+let _lastQuery = '';
+
+async function callAPI(prompt) {
+  if (_requesting) throw new Error('正在处理，请稍候');
+  _requesting = true;
+  try {
+    // 调用自己的 Vercel 后端代理，避免跨域问题
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 4000,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      throw new Error(d.error?.message || 'API错误 ' + res.status);
+    }
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '';
+    if (!raw) throw new Error('返回内容为空');
+    const s = raw.indexOf('{'), e = raw.lastIndexOf('}');
+    if (s === -1 || e <= s) throw new Error('JSON解析失败');
+    return JSON.parse(raw.slice(s, e+1));
+  } finally { _requesting = false; }
+}
+
+async function doSearch(q) {
+  const query = (q || document.getElementById('searchInput').value).trim();
+  if (!query) return;
+  _lastQuery = query;
+  document.querySelectorAll('.quick-btn').forEach(b => b.classList.toggle('active', b.dataset.q === query));
+  document.getElementById('btnSearch').disabled = true;
+  document.getElementById('btnSearch').textContent = '⏳ 分析中';
+  showLoading();
+  try {
+    const result = await callAPI(buildPrompt(query));
+    renderResult(result);
+  } catch(e) {
+    showError(e.message || '未知错误');
+  } finally {
+    document.getElementById('btnSearch').disabled = false;
+    document.getElementById('btnSearch').textContent = '🔍 AI推荐';
+  }
+}
+
+function showLoading() {
+  document.getElementById('content').innerHTML = `
+    <div class="loading-box">
+      <div class="loading-icon">🔬</div>
+      <div class="loading-text">正在从 <strong>${FORMULA_DB.length}</strong> 条配方和 <strong>${BIOTEST_DB.length}</strong> 条试验中检索...</div>
+      <div class="loading-sub">Claude AI 分析中，请稍候...</div>
+      <div class="progress-bar"><div class="progress-fill"></div></div>
+    </div>`;
+}
+
+function showError(msg) {
+  document.getElementById('content').innerHTML = `
+    <div class="error-box">
+      <div class="error-title">⚠️ 请求失败</div>
+      <div class="error-msg">${msg}</div>
+      <button class="btn-retry" onclick="doSearch('${_lastQuery}')">重试</button>
+    </div>`;
+}
+
+function tag(text, cls='tag-teal') { return `<span class="tag ${cls}">${text||''}</span>`; }
+
+function toggle(bodyId, arrowId) {
+  const b = document.getElementById(bodyId), a = document.getElementById(arrowId);
+  const open = b.style.display !== 'block';
+  b.style.display = open ? 'block' : 'none';
+  a.textContent = open ? '▲' : '▼';
+}
+
+function renderResult(r) {
+  let html = '';
+  if (r.scene_analysis) {
+    html += `<div class="scene-box"><div class="scene-hd">🎯 场景解析</div><div class="scene-txt">${r.scene_analysis}</div>
+      ${(r.key_ingredients||[]).length ? `<div style="margin-top:8px">${r.key_ingredients.map(k=>tag(k,'tag-green')).join('')}</div>` : ''}</div>`;
+  }
+  if (r.formulas?.length) {
+    html += `<div class="section-hd"><span class="ico">🧪</span><span class="ttl" style="color:#0d9488">推荐配方方案（${r.formulas.length}款，点击展开详情）</span></div>`;
+    r.formulas.forEach((f,i) => {
+      html += `<div class="card"><div class="formula-hd" onclick="toggle('fb${i}','fa${i}')">
+        <div style="flex:1"><div class="formula-name">${f.name||''}</div><div class="formula-reason">${f.match_reason||''}</div></div>
+        <span id="fa${i}" style="font-size:14px;color:#94a3b8;margin-left:8px;flex-shrink:0">▼</span></div>
+        <div class="formula-body" id="fb${i}">
+          <div class="detail-grid">
+            ${[['📦','剂型',f.form],['📋','证件',f.cert],['⏰','时期',f.timing],['💊','用量',f.dose],['🌱','施用',f.usage_method],['🌍','土壤',f.soil_tip]]
+              .map(([ic,lb,vl])=>`<div class="detail-item"><span class="detail-lbl">${ic} ${lb}：</span><span class="detail-val">${vl||'-'}</span></div>`).join('')}
+          </div>${f.specs?`<div class="specs-box">📊 ${f.specs}</div>`:''}
+        </div></div>`;
+    });
+  }
+  if (r.cases?.length) {
+    html += `<div class="section-hd" style="margin-top:4px"><span class="ico">📊</span><span class="ttl" style="color:#0891b2">田间试验佐证（${r.cases.length}条）</span></div>`;
+    r.cases.forEach(c => {
+      html += `<div class="card blue"><div class="case-name">${(c.crops||[]).join('/')} · ${c.region||''}</div>
+        ${c.key_data?`<div class="key-data">📊 ${c.key_data}</div>`:''}
+        <div class="case-rel">${c.relevance||''}</div>
+        <div>${(c.products||[]).map(p=>tag(p,'tag-blue')).join('')}</div></div>`;
+    });
+  }
+  if (r.formula_suggestions?.length) {
+    html += `<div class="section-hd" style="margin-top:4px"><span class="ico">🔬</span><span class="ttl" style="color:#7c3aed">配方优化建议</span></div>`;
+    r.formula_suggestions.forEach(s => {
+      html += `<div class="card purple"><div class="sugg-name">💡 ${s.title||''}</div>
+        <div class="sugg-base">基于 <strong>${s.base||''}</strong></div>
+        <div style="margin-bottom:6px">${(s.add_ingredients||[]).map(i=>tag('+'+i,'tag-purple')).join('')}</div>
+        <div class="sugg-reason">${s.reason||''}</div>
+        ${s.expected_effect?`<div class="effect-box">🎯 ${s.expected_effect}</div>`:''}</div>`;
+    });
+  }
+  if (r.application_plan || r.cautions) {
+    html += `<div class="card amber">
+      ${r.application_plan?`<div class="plan-hd">📅 施用方案</div><div class="plan-txt" style="margin-bottom:${r.cautions?'14px':'0'}">${r.application_plan}</div>`:''}
+      ${r.cautions?`<div class="plan-hd">⚠️ 注意事项</div><div class="plan-txt">${r.cautions}</div>`:''}</div>`;
+  }
+  document.getElementById('content').innerHTML = html || `<div class="error-box"><div class="error-title">未返回有效结果</div></div>`;
+}
+
+function init() {
+  document.getElementById('stats').innerHTML = [
+    {icon:'🧪', val:FORMULA_DB.length, label:'在库配方'},
+    {icon:'🌾', val:BIOTEST_DB.length, label:'田间试验'},
+    {icon:'🗺️', val:'12', label:'覆盖省份'},
+    {icon:'🌿', val:'8', label:'核心原料'},
+  ].map(s=>`<div class="stat-card"><div class="stat-icon">${s.icon}</div><div class="stat-val">${s.val}</div><div class="stat-label">${s.label}</div></div>`).join('');
+
+  document.getElementById('quickBar').innerHTML = QUICK.map(q =>
+    `<button class="quick-btn" data-q="${q.label}" onclick="document.getElementById('searchInput').value='${q.label}';doSearch('${q.label}')">${q.icon} ${q.label}</button>`
+  ).join('');
+
+  document.getElementById('content').innerHTML = `
+    <div class="empty">
+      <div class="empty-icon">🌱</div>
+      <div class="empty-title">输入使用场景，获取 AI 精准配方推荐</div>
+      <div class="empty-sub">支持自然语言描述，如：<br>"广西柑橘转色期，土壤偏酸，想提高着色和糖度"<br>"新疆棉花花铃期干旱，需要保水增产"</div>
+    </div>`;
+}
+init();
+</script>
+</body>
+</html>

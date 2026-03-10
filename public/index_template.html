@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bluepha 配方智能顾问</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'PingFang SC','Microsoft YaHei',sans-serif; background: #f0f4f8; min-height: 100vh; }
+::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+input, button { font-family: inherit; }
+
+.banner {
+  background: linear-gradient(135deg,#0d9488 0%,#0891b2 50%,#16a34a 100%);
+  padding: 20px 16px 18px; position: relative; overflow: hidden;
+}
+.banner::before { content:''; position:absolute; border-radius:50%; background:rgba(255,255,255,0.06); width:200px; height:200px; top:-40px; right:-40px; }
+.banner::after  { content:''; position:absolute; border-radius:50%; background:rgba(255,255,255,0.04); width:140px; height:140px; bottom:-50px; left:-20px; }
+
+.logo-row { display:flex; align-items:center; gap:12px; margin-bottom:14px; position:relative; }
+.logo-icon { width:44px; height:44px; border-radius:12px; background:rgba(255,255,255,0.2); display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+.logo-title { font-weight:800; font-size:18px; color:#fff; }
+.logo-sub { font-size:12px; color:rgba(255,255,255,0.75); margin-top:2px; }
+.free-tag { margin-left:auto; background:rgba(16,185,129,0.3); border:1px solid rgba(16,185,129,0.5); border-radius:20px; padding:5px 12px; color:#fff; font-size:11px; font-weight:600; flex-shrink:0; white-space:nowrap; }
+
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:14px; position:relative; }
+.stat-card { background:rgba(255,255,255,0.12); border-radius:12px; padding:10px 6px; text-align:center; }
+.stat-val { font-weight:800; font-size:20px; color:#fff; }
+.stat-label { font-size:10px; color:rgba(255,255,255,0.7); margin-top:2px; }
+.stat-icon { font-size:15px; margin-bottom:3px; }
+
+.search-row { display:flex; gap:8px; }
+.search-input { flex:1; padding:12px 16px; border-radius:12px; border:none; font-size:13px; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,0.15); }
+.search-input:focus { outline:none; }
+.btn-ai { padding:12px 20px; border-radius:12px; border:none; background:#0d9488; color:#fff; font-weight:700; font-size:13px; cursor:pointer; white-space:nowrap; transition:all 0.2s; }
+.btn-ai:hover:not(:disabled) { background:#0f766e; }
+.btn-ai:disabled { background:#94a3b8; cursor:not-allowed; }
+
+.quick-bar { padding:10px 12px; display:flex; gap:8px; overflow-x:auto; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,0.06); }
+.quick-bar::-webkit-scrollbar { height:3px; }
+.quick-btn { white-space:nowrap; padding:6px 14px; border-radius:20px; border:1px solid #e2e8f0; background:#f8fafc; color:#475569; font-size:12px; font-weight:600; cursor:pointer; flex-shrink:0; transition:all 0.2s; }
+.quick-btn:hover { border-color:#0d9488; color:#0d9488; }
+.quick-btn.active { border-color:#0d9488; background:#0d9488; color:#fff; }
+
+.content { padding:14px; max-width:960px; margin:0 auto; }
+
+.loading-box { text-align:center; padding:50px 20px; }
+.loading-icon { font-size:40px; margin-bottom:12px; display:inline-block; animation:spin 2s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.loading-text { color:#64748b; font-size:13px; margin-bottom:6px; }
+.loading-sub { font-size:11px; color:#94a3b8; margin-bottom:14px; }
+.progress-bar { height:4px; background:#e2e8f0; border-radius:2px; overflow:hidden; max-width:280px; margin:0 auto; }
+@keyframes progress { 0%{width:5%} 60%{width:80%} 100%{width:92%} }
+.progress-fill { height:100%; background:linear-gradient(90deg,#0d9488,#0891b2,#16a34a); border-radius:2px; animation:progress 8s ease forwards; }
+
+.error-box { background:#fef2f2; border:1px solid #fca5a5; border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+.error-title { color:#dc2626; font-weight:700; margin-bottom:4px; }
+.error-msg { color:#7f1d1d; font-size:12px; line-height:1.6; word-break:break-all; }
+.btn-retry { margin-top:10px; padding:6px 16px; border-radius:8px; border:none; background:#dc2626; color:#fff; font-size:12px; cursor:pointer; font-weight:600; }
+
+.card { background:#fff; border-radius:14px; padding:16px 18px; margin-bottom:12px; box-shadow:0 1px 8px rgba(0,0,0,0.07); border-left:4px solid #0d9488; }
+.card.blue   { border-left-color:#0891b2; }
+.card.purple { border-left-color:#7c3aed; }
+.card.amber  { border-left-color:#f59e0b; }
+
+.section-hd { display:flex; align-items:center; gap:8px; margin:4px 0 10px; }
+.section-hd .ico { font-size:17px; }
+.section-hd .ttl { font-weight:700; font-size:14px; }
+
+.scene-box { background:linear-gradient(135deg,#f0fdf4,#eff6ff); border-radius:14px; padding:14px 16px; margin-bottom:12px; border:1px solid #bbf7d0; }
+.scene-hd { font-weight:700; color:#166534; margin-bottom:6px; }
+.scene-txt { font-size:13px; color:#374151; line-height:1.8; }
+
+.formula-hd { display:flex; justify-content:space-between; align-items:flex-start; cursor:pointer; }
+.formula-name { font-weight:700; font-size:14px; color:#0d9488; margin-bottom:4px; }
+.formula-reason { font-size:12px; color:#64748b; line-height:1.5; }
+.formula-body { margin-top:12px; border-top:1px solid #f0fdf4; padding-top:12px; display:none; }
+.detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px; margin-bottom:8px; }
+.detail-item { background:#f8fafc; border-radius:8px; padding:6px 10px; }
+.detail-lbl { color:#94a3b8; }
+.detail-val { color:#334155; font-weight:600; }
+.specs-box { background:#f0fdf4; border-radius:8px; padding:6px 10px; font-size:11px; color:#166534; }
+
+.case-name { font-weight:700; font-size:13px; color:#0891b2; margin-bottom:4px; }
+.case-rel { font-size:12px; color:#475569; margin-bottom:6px; line-height:1.5; }
+.key-data { background:#eff6ff; border-radius:8px; padding:6px 10px; font-size:12px; color:#1e40af; font-weight:600; margin-bottom:6px; }
+
+.sugg-name { font-weight:700; font-size:13px; color:#7c3aed; margin-bottom:4px; }
+.sugg-base { font-size:12px; color:#64748b; margin-bottom:6px; }
+.sugg-reason { font-size:12px; color:#475569; margin-bottom:4px; line-height:1.5; }
+.effect-box { background:#faf5ff; border-radius:8px; padding:6px 10px; font-size:12px; color:#6d28d9; }
+
+.plan-hd { font-weight:700; color:#92400e; margin-bottom:6px; }
+.plan-txt { font-size:13px; color:#78350f; line-height:1.8; }
+
+.tag { display:inline-block; border-radius:20px; padding:2px 10px; font-size:11px; font-weight:600; margin-right:4px; margin-bottom:4px; }
+.tag-teal   { background:#0d948818; color:#0d9488; border:1px solid #0d948850; }
+.tag-blue   { background:#0891b218; color:#0891b2; border:1px solid #0891b250; }
+.tag-purple { background:#7c3aed18; color:#7c3aed; border:1px solid #7c3aed50; }
+.tag-green  { background:#16a34a18; color:#16a34a; border:1px solid #16a34a50; }
+
+.empty { text-align:center; padding:60px 20px; }
+.empty-icon { font-size:56px; margin-bottom:14px; }
+.empty-title { font-weight:700; font-size:16px; color:#64748b; margin-bottom:8px; }
+.empty-sub { font-size:13px; color:#94a3b8; line-height:2; }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <div class="logo-row">
+    <div class="logo-icon">🌿</div>
+    <div>
+      <div class="logo-title">Bluepha 配方智能顾问</div>
+      <div class="logo-sub">蓝晶农业 · 合成生物原料专家系统</div>
+    </div>
+    <div class="free-tag">🤖 Claude AI · 专业推荐</div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="search-row">
+    <input class="search-input" id="searchInput"
+      placeholder="输入场景，如：广西柑橘转色 酸性土壤"
+      onkeydown="if(event.key==='Enter')doSearch()" />
+    <button class="btn-ai" id="btnSearch" onclick="doSearch()">🔍 AI推荐</button>
+  </div>
+</div>
+
+<div class="quick-bar" id="quickBar"></div>
+<div class="content" id="content"></div>
+
+<script>
+PLACEHOLDER_DB
+
+const QUICK = [
+  { label:"广西柑橘·转色·酸性土壤",  icon:"🍊" },
+  { label:"新疆棉花·花铃期·干旱保水", icon:"🌾" },
+  { label:"云南辣椒·苗期·促根壮苗",  icon:"🌶️" },
+  { label:"海南甜瓜·膨果·设施农业",  icon:"🍈" },
+  { label:"江苏黄瓜·生长期·减肥增产", icon:"🥒" },
+  { label:"山东生菜·全周期·品质提升", icon:"🥬" },
+];
+
+function buildPrompt(scenario) {
+  const fmtF = FORMULA_DB.map((f,i) =>
+    (i+1)+'.'+f.name+'['+f.form+','+f.cert+'] 原料:'+f.materials.join('+')+' 指标:'+f.specs.slice(0,80)
+  ).join('; ');
+  const fmtB = BIOTEST_DB.map((b,i) =>
+    (i+1)+'.'+b.crops.join('/')+'@'+b.region+'('+b.testType+') 产品:'+b.products.join('+')+" 结论:"+b.conclusion.slice(0,100)
+  ).join('; ');
+
+  return '你是蓝晶农业(Bluepha)配方专家，根据用户场景从数据库中匹配并推荐配方和试验案例。\n\n' +
+    '用户场景：【' + scenario + '】\n\n' +
+    '配方数据库（' + FORMULA_DB.length + '条）：' + fmtF + '\n\n' +
+    '生测数据库（' + BIOTEST_DB.length + '条）：' + fmtB + '\n\n' +
+    '只输出JSON，不要有任何其他文字：\n' +
+    '{"scene_analysis":"2-3句专业场景分析",' +
+    '"key_ingredients":["核心原料1","核心原料2"],' +
+    '"formulas":[{"name":"配方名(必须来自配方数据库)","match_reason":"匹配原因","dose":"推荐用量","timing":"最佳使用时期","usage_method":"施用方式","specs":"关键技术指标","cert":"证件类型","form":"剂型","soil_tip":"土壤注意"}],' +
+    '"cases":[{"crops":["作物"],"region":"地区","products":["产品"],"key_data":"含具体数字的关键数据","relevance":"与场景关联说明"}],' +
+    '"formula_suggestions":[{"title":"建议配方名","base":"基于哪款配方","add_ingredients":["新增原料"],"reason":"调整依据","expected_effect":"预期效果"}],' +
+    '"application_plan":"完整施用方案",' +
+    '"cautions":"注意事项"}';
+}
+
+let _requesting = false;
+let _lastQuery = '';
+
+async function callAPI(prompt) {
+  if (_requesting) throw new Error('正在处理，请稍候');
+  _requesting = true;
+  try {
+    // 调用自己的 Vercel 后端代理，避免跨域问题
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-5',
+        max_tokens: 4000,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      throw new Error(d.error?.message || 'API错误 ' + res.status);
+    }
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '';
+    if (!raw) throw new Error('返回内容为空');
+    const s = raw.indexOf('{'), e = raw.lastIndexOf('}');
+    if (s === -1 || e <= s) throw new Error('JSON解析失败');
+    return JSON.parse(raw.slice(s, e+1));
+  } finally { _requesting = false; }
+}
+
+async function doSearch(q) {
+  const query = (q || document.getElementById('searchInput').value).trim();
+  if (!query) return;
+  _lastQuery = query;
+  document.querySelectorAll('.quick-btn').forEach(b => b.classList.toggle('active', b.dataset.q === query));
+  document.getElementById('btnSearch').disabled = true;
+  document.getElementById('btnSearch').textContent = '⏳ 分析中';
+  showLoading();
+  try {
+    const result = await callAPI(buildPrompt(query));
+    renderResult(result);
+  } catch(e) {
+    showError(e.message || '未知错误');
+  } finally {
+    document.getElementById('btnSearch').disabled = false;
+    document.getElementById('btnSearch').textContent = '🔍 AI推荐';
+  }
+}
+
+function showLoading() {
+  document.getElementById('content').innerHTML = `
+    <div class="loading-box">
+      <div class="loading-icon">🔬</div>
+      <div class="loading-text">正在从 <strong>${FORMULA_DB.length}</strong> 条配方和 <strong>${BIOTEST_DB.length}</strong> 条试验中检索...</div>
+      <div class="loading-sub">Claude AI 分析中，请稍候...</div>
+      <div class="progress-bar"><div class="progress-fill"></div></div>
+    </div>`;
+}
+
+function showError(msg) {
+  document.getElementById('content').innerHTML = `
+    <div class="error-box">
+      <div class="error-title">⚠️ 请求失败</div>
+      <div class="error-msg">${msg}</div>
+      <button class="btn-retry" onclick="doSearch('${_lastQuery}')">重试</button>
+    </div>`;
+}
+
+function tag(text, cls='tag-teal') { return `<span class="tag ${cls}">${text||''}</span>`; }
+
+function toggle(bodyId, arrowId) {
+  const b = document.getElementById(bodyId), a = document.getElementById(arrowId);
+  const open = b.style.display !== 'block';
+  b.style.display = open ? 'block' : 'none';
+  a.textContent = open ? '▲' : '▼';
+}
+
+function renderResult(r) {
+  let html = '';
+  if (r.scene_analysis) {
+    html += `<div class="scene-box"><div class="scene-hd">🎯 场景解析</div><div class="scene-txt">${r.scene_analysis}</div>
+      ${(r.key_ingredients||[]).length ? `<div style="margin-top:8px">${r.key_ingredients.map(k=>tag(k,'tag-green')).join('')}</div>` : ''}</div>`;
+  }
+  if (r.formulas?.length) {
+    html += `<div class="section-hd"><span class="ico">🧪</span><span class="ttl" style="color:#0d9488">推荐配方方案（${r.formulas.length}款，点击展开详情）</span></div>`;
+    r.formulas.forEach((f,i) => {
+      html += `<div class="card"><div class="formula-hd" onclick="toggle('fb${i}','fa${i}')">
+        <div style="flex:1"><div class="formula-name">${f.name||''}</div><div class="formula-reason">${f.match_reason||''}</div></div>
+        <span id="fa${i}" style="font-size:14px;color:#94a3b8;margin-left:8px;flex-shrink:0">▼</span></div>
+        <div class="formula-body" id="fb${i}">
+          <div class="detail-grid">
+            ${[['📦','剂型',f.form],['📋','证件',f.cert],['⏰','时期',f.timing],['💊','用量',f.dose],['🌱','施用',f.usage_method],['🌍','土壤',f.soil_tip]]
+              .map(([ic,lb,vl])=>`<div class="detail-item"><span class="detail-lbl">${ic} ${lb}：</span><span class="detail-val">${vl||'-'}</span></div>`).join('')}
+          </div>${f.specs?`<div class="specs-box">📊 ${f.specs}</div>`:''}
+        </div></div>`;
+    });
+  }
+  if (r.cases?.length) {
+    html += `<div class="section-hd" style="margin-top:4px"><span class="ico">📊</span><span class="ttl" style="color:#0891b2">田间试验佐证（${r.cases.length}条）</span></div>`;
+    r.cases.forEach(c => {
+      html += `<div class="card blue"><div class="case-name">${(c.crops||[]).join('/')} · ${c.region||''}</div>
+        ${c.key_data?`<div class="key-data">📊 ${c.key_data}</div>`:''}
+        <div class="case-rel">${c.relevance||''}</div>
+        <div>${(c.products||[]).map(p=>tag(p,'tag-blue')).join('')}</div></div>`;
+    });
+  }
+  if (r.formula_suggestions?.length) {
+    html += `<div class="section-hd" style="margin-top:4px"><span class="ico">🔬</span><span class="ttl" style="color:#7c3aed">配方优化建议</span></div>`;
+    r.formula_suggestions.forEach(s => {
+      html += `<div class="card purple"><div class="sugg-name">💡 ${s.title||''}</div>
+        <div class="sugg-base">基于 <strong>${s.base||''}</strong></div>
+        <div style="margin-bottom:6px">${(s.add_ingredients||[]).map(i=>tag('+'+i,'tag-purple')).join('')}</div>
+        <div class="sugg-reason">${s.reason||''}</div>
+        ${s.expected_effect?`<div class="effect-box">🎯 ${s.expected_effect}</div>`:''}</div>`;
+    });
+  }
+  if (r.application_plan || r.cautions) {
+    html += `<div class="card amber">
+      ${r.application_plan?`<div class="plan-hd">📅 施用方案</div><div class="plan-txt" style="margin-bottom:${r.cautions?'14px':'0'}">${r.application_plan}</div>`:''}
+      ${r.cautions?`<div class="plan-hd">⚠️ 注意事项</div><div class="plan-txt">${r.cautions}</div>`:''}</div>`;
+  }
+  document.getElementById('content').innerHTML = html || `<div class="error-box"><div class="error-title">未返回有效结果</div></div>`;
+}
+
+function init() {
+  document.getElementById('stats').innerHTML = [
+    {icon:'🧪', val:FORMULA_DB.length, label:'在库配方'},
+    {icon:'🌾', val:BIOTEST_DB.length, label:'田间试验'},
+    {icon:'🗺️', val:'12', label:'覆盖省份'},
+    {icon:'🌿', val:'8', label:'核心原料'},
+  ].map(s=>`<div class="stat-card"><div class="stat-icon">${s.icon}</div><div class="stat-val">${s.val}</div><div class="stat-label">${s.label}</div></div>`).join('');
+
+  document.getElementById('quickBar').innerHTML = QUICK.map(q =>
+    `<button class="quick-btn" data-q="${q.label}" onclick="document.getElementById('searchInput').value='${q.label}';doSearch('${q.label}')">${q.icon} ${q.label}</button>`
+  ).join('');
+
+  document.getElementById('content').innerHTML = `
+    <div class="empty">
+      <div class="empty-icon">🌱</div>
+      <div class="empty-title">输入使用场景，获取 AI 精准配方推荐</div>
+      <div class="empty-sub">支持自然语言描述，如：<br>"广西柑橘转色期，土壤偏酸，想提高着色和糖度"<br>"新疆棉花花铃期干旱，需要保水增产"</div>
+    </div>`;
+}
+init();
+</script>
+</body>
+</html>
